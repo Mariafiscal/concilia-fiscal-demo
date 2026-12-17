@@ -207,22 +207,22 @@ def conciliar_bases(df_frota, df_ctt, map_f, map_c, tolerancia):
 
 # --- BARRA LATERAL ---
 st.sidebar.header("⚙️ Configurações")
-empresa = st.sidebar.text_input("Nome da Empresa", value="Transprex (Exemplo)")
+empresa = st.sidebar.text_input("Nome da Empresa", value="Empresa modelo")
 filial_info = st.sidebar.text_input("Filial", value="Todas")
 periodo = st.sidebar.text_input("Período de Referência", value="12/2026")
 tolerancia = st.sidebar.number_input("Tolerância de centavos (R$)", min_value=0.0, value=0.05, step=0.01)
 
 st.sidebar.divider()
 st.sidebar.subheader("📂 Importar Relatórios")
-linha_cab_f = st.sidebar.number_input("Linha do cabeçalho (FROTA)", min_value=1, value=1, step=1)
+linha_cab_f = st.sidebar.number_input("Linha do cabeçalho (FRO)", min_value=1, value=1, step=1)
 arq_frota = st.sidebar.file_uploader("Relatório FROTA (.xlsx / .csv)", type=["xlsx", "csv"])
-linha_cab_c = st.sidebar.number_input("Linha do cabeçalho (CTT790)", min_value=1, value=1, step=1)
+linha_cab_c = st.sidebar.number_input("Linha do cabeçalho (CTT)", min_value=1, value=1, step=1)
 arq_ctt = st.sidebar.file_uploader("Relatório CTT790 (.xlsx / .csv)", type=["xlsx", "csv"])
 
 st.caption(f"**Empresa:** {empresa} | **Filial:** {filial_info} | **Período:** {periodo}")
 
 if not arq_frota or not arq_ctt:
-    st.info("👈 Faça o upload dos arquivos **FROTA** e **CTT790** na barra lateral para iniciar a conciliação.")
+    st.info("👈 Faça o upload dos arquivos **FRO** e **CTT** na barra lateral para iniciar a conciliação.")
     st.stop()
 
 df_frota = ler_arquivo(arq_frota, linha_cab_f)
