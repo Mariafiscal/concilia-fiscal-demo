@@ -8,10 +8,17 @@ st.title("CONCILIA FISCAL")
 st.markdown("""
     <style>
     div[data-testid="stMetric"] {
-        background-color: #f8f9fa;
-        border: 1px solid #e9ecef;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-left: 5px solid #F26522;
         padding: 12px 16px;
-        border-radius: 10px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(27, 50, 128, 0.08);
+    }
+    h1 {
+        color: #1B3280 !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.5px;
     }
     </style>
 """, unsafe_allow_html=True)
