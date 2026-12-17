@@ -2,7 +2,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-st.title("CONCILIA FISCAL")
+st.title("CONCILIAÇÃO FISCAL")
 
 # Visual mais limpo nos cards de indicadores
 st.markdown("""
