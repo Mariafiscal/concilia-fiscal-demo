@@ -219,7 +219,6 @@ arq_frota = st.sidebar.file_uploader("Relatório FROTA (.xlsx / .csv)", type=["x
 linha_cab_c = st.sidebar.number_input("Linha do cabeçalho (CTT790)", min_value=1, value=1, step=1)
 arq_ctt = st.sidebar.file_uploader("Relatório CTT790 (.xlsx / .csv)", type=["xlsx", "csv"])
 
-st.title("📊 CONCILIA FISCAL | Frete, ICMS, CFOP & Emissão")
 st.caption(f"**Empresa:** {empresa} | **Filial:** {filial_info} | **Período:** {periodo}")
 
 if not arq_frota or not arq_ctt:
