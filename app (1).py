@@ -2,9 +2,8 @@ import io
 import pandas as pd
 import streamlit as st
 
-st.title("CONCILIAÇÃO FISCAL")
+st.set_page_config(page_title="CONCILIA FISCAL", page_icon="📊", layout="wide")
 
-# Visual mais limpo nos cards de indicadores
 st.markdown("""
     <style>
     div[data-testid="stMetric"] {
@@ -66,7 +65,6 @@ def converter_para_excel(df_completo, df_pendencias, df_resumo, modo="completo")
         elif modo == "resumo":
             df_resumo.to_excel(writer, index=False, sheet_name="Resumo_Gerencial")
 
-        # Ajusta automaticamente a largura das colunas no Excel
         for aba in writer.sheets.values():
             for col in aba.columns:
                 max_len = max(len(str(cell.value or "")) for cell in col)
@@ -77,34 +75,34 @@ def converter_para_excel(df_completo, df_pendencias, df_resumo, modo="completo")
 def limpar_texto(serie):
     return serie.astype(str).str.strip().str.replace(r"\.0$", "", regex=True)
 
-def conciliar_bases(df_frota, df_ctt, map_f, map_c, tolerancia):
-    f = df_frota.copy().rename(columns={
+def conciliar_bases(df_fro, df_ctt, map_f, map_c, tolerancia):
+    f = df_fro.copy().rename(columns={
         map_f["filial"]: "FILIAL",
         map_f["serie"]: "SERIE",
         map_f["numero"]: "NUMERO_CTE",
-        map_f["frete"]: "FRETE_FROTA",
-        map_f["icms"]: "ICMS_FROTA",
+        map_f["frete"]: "FRETE_FRO",
+        map_f["icms"]: "ICMS_FRO",
     })
     c = df_ctt.copy().rename(columns={
         map_c["filial"]: "FILIAL",
         map_c["serie"]: "SERIE",
         map_c["numero"]: "NUMERO_CTE",
-        map_c["frete"]: "FRETE_CTT790",
-        map_c["icms"]: "ICMS_CTT790",
+        map_c["frete"]: "FRETE_CTT",
+        map_c["icms"]: "ICMS_CTT",
     })
 
-    f["CFOP_FROTA"] = limpar_texto(f[map_f["cfop"]]) if map_f["cfop"] != SEM_COLUNA else ""
-    c["CFOP_CTT790"] = limpar_texto(c[map_c["cfop"]]) if map_c["cfop"] != SEM_COLUNA else ""
+    f["CFOP_FRO"] = limpar_texto(f[map_f["cfop"]]) if map_f["cfop"] != SEM_COLUNA else ""
+    c["CFOP_CTT"] = limpar_texto(c[map_c["cfop"]]) if map_c["cfop"] != SEM_COLUNA else ""
 
     if map_f["emissao"] != SEM_COLUNA:
-        f["EMISSAO_FROTA"] = pd.to_datetime(f[map_f["emissao"]], errors="coerce").dt.strftime("%d/%m/%Y").fillna("")
+        f["EMISSAO_FRO"] = pd.to_datetime(f[map_f["emissao"]], errors="coerce").dt.strftime("%d/%m/%Y").fillna("")
     else:
-        f["EMISSAO_FROTA"] = ""
+        f["EMISSAO_FRO"] = ""
 
     if map_c["emissao"] != SEM_COLUNA:
-        c["EMISSAO_CTT790"] = pd.to_datetime(c[map_c["emissao"]], errors="coerce").dt.strftime("%d/%m/%Y").fillna("")
+        c["EMISSAO_CTT"] = pd.to_datetime(c[map_c["emissao"]], errors="coerce").dt.strftime("%d/%m/%Y").fillna("")
     else:
-        c["EMISSAO_CTT790"] = ""
+        c["EMISSAO_CTT"] = ""
 
     for df in (f, c):
         df["FILIAL"] = limpar_texto(df["FILIAL"])
@@ -112,72 +110,72 @@ def conciliar_bases(df_frota, df_ctt, map_f, map_c, tolerancia):
         df["NUMERO_CTE"] = limpar_texto(df["NUMERO_CTE"])
         df["CHAVE_CTE"] = df["FILIAL"] + "-" + df["SERIE"] + "-" + df["NUMERO_CTE"]
 
-    for col in ["FRETE_FROTA", "ICMS_FROTA"]:
+    for col in ["FRETE_FRO", "ICMS_FRO"]:
         f[col] = converter_moeda_br(f[col])
-    for col in ["FRETE_CTT790", "ICMS_CTT790"]:
+    for col in ["FRETE_CTT", "ICMS_CTT"]:
         c[col] = converter_moeda_br(c[col])
 
-    f["DUPLICADO_FROTA"] = f.duplicated(subset=["CHAVE_CTE"], keep=False)
-    c["DUPLICADO_CTT790"] = c.duplicated(subset=["CHAVE_CTE"], keep=False)
+    f["DUPLICADO_FRO"] = f.duplicated(subset=["CHAVE_CTE"], keep=False)
+    c["DUPLICADO_CTT"] = c.duplicated(subset=["CHAVE_CTE"], keep=False)
 
     f_agg = f.groupby(["CHAVE_CTE", "FILIAL", "SERIE", "NUMERO_CTE"], as_index=False).agg({
-        "EMISSAO_FROTA": "first",
-        "CFOP_FROTA": lambda x: "/".join(sorted(set(v for v in x if v and v != "nan"))),
-        "FRETE_FROTA": "sum",
-        "ICMS_FROTA": "sum",
-        "DUPLICADO_FROTA": "max"
+        "EMISSAO_FRO": "first",
+        "CFOP_FRO": lambda x: "/".join(sorted(set(v for v in x if v and v != "nan"))),
+        "FRETE_FRO": "sum",
+        "ICMS_FRO": "sum",
+        "DUPLICADO_FRO": "max"
     })
     c_agg = c.groupby(["CHAVE_CTE"], as_index=False).agg({
-        "EMISSAO_CTT790": "first",
-        "CFOP_CTT790": lambda x: "/".join(sorted(set(v for v in x if v and v != "nan"))),
-        "FRETE_CTT790": "sum",
-        "ICMS_CTT790": "sum",
-        "DUPLICADO_CTT790": "max"
+        "EMISSAO_CTT": "first",
+        "CFOP_CTT": lambda x: "/".join(sorted(set(v for v in x if v and v != "nan"))),
+        "FRETE_CTT": "sum",
+        "ICMS_CTT": "sum",
+        "DUPLICADO_CTT": "max"
     })
 
     base = pd.merge(f_agg, c_agg, on="CHAVE_CTE", how="left")
-    base["NO_CTT790"] = base["FRETE_CTT790"].notna()
-    base["EMISSAO_CTT790"] = base["EMISSAO_CTT790"].fillna("")
-    base["CFOP_CTT790"] = base["CFOP_CTT790"].fillna("")
-    base["FRETE_CTT790"] = base["FRETE_CTT790"].fillna(0.0)
-    base["ICMS_CTT790"] = base["ICMS_CTT790"].fillna(0.0)
-    base["DUPLICADO_CTT790"] = base["DUPLICADO_CTT790"].fillna(False)
+    base["NO_CTT"] = base["FRETE_CTT"].notna()
+    base["EMISSAO_CTT"] = base["EMISSAO_CTT"].fillna("")
+    base["CFOP_CTT"] = base["CFOP_CTT"].fillna("")
+    base["FRETE_CTT"] = base["FRETE_CTT"].fillna(0.0)
+    base["ICMS_CTT"] = base["ICMS_CTT"].fillna(0.0)
+    base["DUPLICADO_CTT"] = base["DUPLICADO_CTT"].fillna(False)
 
     def checar_cfop_especial(row):
         todos = set(
-            (row["CFOP_FROTA"].split("/") if row["CFOP_FROTA"] else []) +
-            (row["CFOP_CTT790"].split("/") if row["CFOP_CTT790"] else [])
+            (row["CFOP_FRO"].split("/") if row["CFOP_FRO"] else []) +
+            (row["CFOP_CTT"].split("/") if row["CFOP_CTT"] else [])
         )
         return len(todos.intersection(CFOPS_ESPECIAIS)) > 0
 
     base["EH_CFOP_5932_6932"] = base.apply(checar_cfop_especial, axis=1)
 
     def ajustar_icms_especial(row):
-        icms_f, icms_c = row["ICMS_FROTA"], row["ICMS_CTT790"]
-        if row["NO_CTT790"] and row["EH_CFOP_5932_6932"]:
+        icms_f, icms_c = row["ICMS_FRO"], row["ICMS_CTT"]
+        if row["NO_CTT"] and row["EH_CFOP_5932_6932"]:
             if icms_f == 0 and icms_c > 0:
-                return icms_c, icms_c, "ICMS puxado do CTT790 (CFOP 5932/6932)"
+                return icms_c, icms_c, "ICMS puxado do CTT (CFOP 5932/6932)"
             if icms_c == 0 and icms_f > 0:
-                return icms_f, icms_f, "ICMS puxado do FROTA (CFOP 5932/6932)"
+                return icms_f, icms_f, "ICMS puxado do Fro (CFOP 5932/6932)"
         return icms_f, icms_c, ""
 
     ajustes = base.apply(ajustar_icms_especial, axis=1)
-    base["ICMS_FROTA_AJUST"] = [a[0] for a in ajustes]
-    base["ICMS_CTT790_AJUST"] = [a[1] for a in ajustes]
+    base["ICMS_FRO_AJUST"] = [a[0] for a in ajustes]
+    base["ICMS_CTT_AJUST"] = [a[1] for a in ajustes]
     base["OBS_REGRA"] = [a[2] for a in ajustes]
 
-    base["DIF_FRETE"] = (base["FRETE_FROTA"] - base["FRETE_CTT790"]).round(2)
-    base["DIF_ICMS"] = (base["ICMS_FROTA_AJUST"] - base["ICMS_CTT790_AJUST"]).round(2)
+    base["DIF_FRETE"] = (base["FRETE_FRO"] - base["FRETE_CTT"]).round(2)
+    base["DIF_ICMS"] = (base["ICMS_FRO_AJUST"] - base["ICMS_CTT_AJUST"]).round(2)
 
     def classificar(row):
-        if not row["NO_CTT790"]:
-            return "Ausente no CTT790"
-        if row["FRETE_FROTA"] == 0 and row["FRETE_CTT790"] > 0:
+        if not row["NO_CTT"]:
+            return "Ausente no CTT"
+        if row["FRETE_FRO"] == 0 and row["FRETE_CTT"] > 0:
             return "OK - Cancelada"
 
         div_frete = abs(row["DIF_FRETE"]) > tolerancia
         div_icms = abs(row["DIF_ICMS"]) > tolerancia
-        duplicado = row["DUPLICADO_FROTA"] or row["DUPLICADO_CTT790"]
+        duplicado = row["DUPLICADO_FRO"] or row["DUPLICADO_CTT"]
 
         if duplicado and (div_frete or div_icms):
             return "Divergência + Duplicidade"
@@ -197,36 +195,37 @@ def conciliar_bases(df_frota, df_ctt, map_f, map_c, tolerancia):
 
     colunas_ordenadas = [
         "FILIAL", "SERIE", "NUMERO_CTE",
-        "EMISSAO_FROTA", "EMISSAO_CTT790",
-        "CFOP_FROTA", "CFOP_CTT790",
-        "FRETE_FROTA", "FRETE_CTT790", "DIF_FRETE",
-        "ICMS_FROTA", "ICMS_CTT790", "DIF_ICMS",
+        "EMISSAO_FRO", "EMISSAO_CTT",
+        "CFOP_FRO", "CFOP_CTT",
+        "FRETE_FRO", "FRETE_CTT", "DIF_FRETE",
+        "ICMS_FRO", "ICMS_CTT", "DIF_ICMS",
         "SITUACAO", "OBS_REGRA"
     ]
     return base[colunas_ordenadas]
 
 # --- BARRA LATERAL ---
-st.sidebar.header("⚙️ Configurações")
+st.sidebar.header("Configurações")
 empresa = st.sidebar.text_input("Nome da Empresa", value="Empresa modelo")
 filial_info = st.sidebar.text_input("Filial", value="Todas")
 periodo = st.sidebar.text_input("Período de Referência", value="12/2026")
 tolerancia = st.sidebar.number_input("Tolerância de centavos (R$)", min_value=0.0, value=0.05, step=0.01)
 
 st.sidebar.divider()
-st.sidebar.subheader("📂 Importar Relatórios")
-linha_cab_f = st.sidebar.number_input("Linha do cabeçalho (FRO)", min_value=1, value=1, step=1)
-arq_frota = st.sidebar.file_uploader("Relatório FRO (.xlsx / .csv)", type=["xlsx", "csv"])
+st.sidebar.subheader("Importar Relatórios")
+linha_cab_f = st.sidebar.number_input("Linha do cabeçalho (Fro)", min_value=1, value=1, step=1)
+arq_f = st.sidebar.file_uploader("Relatório Fro (.xlsx / .csv)", type=["xlsx", "csv"])
 linha_cab_c = st.sidebar.number_input("Linha do cabeçalho (CTT)", min_value=1, value=1, step=1)
-arq_ctt = st.sidebar.file_uploader("Relatório CTT (.xlsx / .csv)", type=["xlsx", "csv"])
+arq_c = st.sidebar.file_uploader("Relatório CTT (.xlsx / .csv)", type=["xlsx", "csv"])
 
+st.title("CONCILIA FISCAL")
 st.caption(f"**Empresa:** {empresa} | **Filial:** {filial_info} | **Período:** {periodo}")
 
-if not arq_frota or not arq_ctt:
-    st.info("👈 Faça o upload dos arquivos **FRO** e **CTT** na barra lateral para iniciar a conciliação.")
+if not arq_f or not arq_c:
+    st.info("Faça o upload dos arquivos **Fro** e **CTT** na barra lateral para iniciar a conciliação.")
     st.stop()
 
-df_frota = ler_arquivo(arq_frota, linha_cab_f)
-df_ctt = ler_arquivo(arq_ctt, linha_cab_c)
+df_f = ler_arquivo(arq_f, linha_cab_f)
+df_c = ler_arquivo(arq_c, linha_cab_c)
 
 def achar_indice(opcoes, palavras_chave, padrao=0):
     for i, v in enumerate(opcoes):
@@ -235,36 +234,36 @@ def achar_indice(opcoes, palavras_chave, padrao=0):
             return i
     return padrao
 
-with st.expander("🔧 Mapear colunas (Frete, ICMS, CFOP e Emissão)", expanded=False):
+with st.expander("Mapear colunas (Frete, ICMS, CFOP e Emissão)", expanded=False):
     col1, col2 = st.columns(2)
-    cols_f, cols_c = list(df_frota.columns), list(df_ctt.columns)
+    cols_f, cols_c = list(df_f.columns), list(df_c.columns)
     op_em_f, op_cf_f = [SEM_COLUNA] + cols_f, [SEM_COLUNA] + cols_f
     op_em_c, op_cf_c = [SEM_COLUNA] + cols_c, [SEM_COLUNA] + cols_c
 
     with col1:
-        st.markdown("**Colunas - FROTA**")
+        st.markdown("**Colunas - Fro**")
         map_f = {
-            "filial": st.selectbox("Filial (FROTA)", cols_f, index=achar_indice(cols_f, ["FILIAL"], 0)),
-            "serie": st.selectbox("Série (FROTA)", cols_f, index=achar_indice(cols_f, ["SERIE", "SÉRIE"], min(1, len(cols_f)-1))),
-            "numero": st.selectbox("Número CT-e (FROTA)", cols_f, index=achar_indice(cols_f, ["NUMERO", "NÚMERO", "CTE"], min(2, len(cols_f)-1))),
-            "emissao": st.selectbox("Emissão (FROTA)", op_em_f, index=achar_indice(op_em_f, ["EMISS", "DATA"], 0)),
-            "cfop": st.selectbox("CFOP (FROTA)", op_cf_f, index=achar_indice(op_cf_f, ["CFOP"], 0)),
-            "frete": st.selectbox("Valor do Frete (FROTA)", cols_f, index=achar_indice(cols_f, ["FRETE"], min(3, len(cols_f)-1))),
-            "icms": st.selectbox("ICMS do Frete (FROTA)", cols_f, index=achar_indice(cols_f, ["ICMS"], min(4, len(cols_f)-1))),
+            "filial": st.selectbox("Filial (Fro)", cols_f, index=achar_indice(cols_f, ["FILIAL"], 0)),
+            "serie": st.selectbox("Série (Fro)", cols_f, index=achar_indice(cols_f, ["SERIE", "SÉRIE"], min(1, len(cols_f)-1))),
+            "numero": st.selectbox("Número CT-e (Fro)", cols_f, index=achar_indice(cols_f, ["NUMERO", "NÚMERO", "CTE"], min(2, len(cols_f)-1))),
+            "emissao": st.selectbox("Emissão (Fro)", op_em_f, index=achar_indice(op_em_f, ["EMISS", "DATA"], 0)),
+            "cfop": st.selectbox("CFOP (Fro)", op_cf_f, index=achar_indice(op_cf_f, ["CFOP"], 0)),
+            "frete": st.selectbox("Valor do Frete (Fro)", cols_f, index=achar_indice(cols_f, ["FRETE"], min(3, len(cols_f)-1))),
+            "icms": st.selectbox("ICMS do Frete (Fro)", cols_f, index=achar_indice(cols_f, ["ICMS"], min(4, len(cols_f)-1))),
         }
     with col2:
-        st.markdown("**Colunas - CTT790**")
+        st.markdown("**Colunas - CTT**")
         map_c = {
-            "filial": st.selectbox("Filial (CTT790)", cols_c, index=achar_indice(cols_c, ["FILIAL"], 0)),
-            "serie": st.selectbox("Série (CTT790)", cols_c, index=achar_indice(cols_c, ["SERIE", "SÉRIE"], min(1, len(cols_c)-1))),
-            "numero": st.selectbox("Número CT-e (CTT790)", cols_c, index=achar_indice(cols_c, ["NUMERO", "NÚMERO", "CTE"], min(2, len(cols_c)-1))),
-            "emissao": st.selectbox("Emissão (CTT790)", op_em_c, index=achar_indice(op_em_c, ["EMISS", "DATA"], 0)),
-            "cfop": st.selectbox("CFOP (CTT790)", op_cf_c, index=achar_indice(op_cf_c, ["CFOP"], 0)),
-            "frete": st.selectbox("Valor do Frete (CTT790)", cols_c, index=achar_indice(cols_c, ["FRETE"], min(3, len(cols_c)-1))),
-            "icms": st.selectbox("ICMS do Frete (CTT790)", cols_c, index=achar_indice(cols_c, ["ICMS"], min(4, len(cols_c)-1))),
+            "filial": st.selectbox("Filial (CTT)", cols_c, index=achar_indice(cols_c, ["FILIAL"], 0)),
+            "serie": st.selectbox("Série (CTT)", cols_c, index=achar_indice(cols_c, ["SERIE", "SÉRIE"], min(1, len(cols_c)-1))),
+            "numero": st.selectbox("Número CT-e (CTT)", cols_c, index=achar_indice(cols_c, ["NUMERO", "NÚMERO", "CTE"], min(2, len(cols_c)-1))),
+            "emissao": st.selectbox("Emissão (CTT)", op_em_c, index=achar_indice(op_em_c, ["EMISS", "DATA"], 0)),
+            "cfop": st.selectbox("CFOP (CTT)", op_cf_c, index=achar_indice(op_cf_c, ["CFOP"], 0)),
+            "frete": st.selectbox("Valor do Frete (CTT)", cols_c, index=achar_indice(cols_c, ["FRETE"], min(3, len(cols_c)-1))),
+            "icms": st.selectbox("ICMS do Frete (CTT)", cols_c, index=achar_indice(cols_c, ["ICMS"], min(4, len(cols_c)-1))),
         }
 
-resultado = conciliar_bases(df_frota, df_ctt, map_f, map_c, tolerancia)
+resultado = conciliar_bases(df_f, df_c, map_f, map_c, tolerancia)
 
 status_ok = ["Conciliado", "OK - Cancelada", "OK - CFOP 5932/6932 (ICMS compensado)"]
 df_pendencias = resultado[~resultado["SITUACAO"].isin(status_ok)].copy()
@@ -272,28 +271,28 @@ df_pendencias = resultado[~resultado["SITUACAO"].isin(status_ok)].copy()
 total_analisados = len(resultado)
 total_conciliados = resultado["SITUACAO"].isin(["Conciliado", "OK - CFOP 5932/6932 (ICMS compensado)"]).sum()
 total_compensados = (resultado["SITUACAO"] == "OK - CFOP 5932/6932 (ICMS compensado)").sum()
-total_ausentes = (resultado["SITUACAO"] == "Ausente no CTT790").sum()
+total_ausentes = (resultado["SITUACAO"] == "Ausente no CTT").sum()
 total_cancelados = (resultado["SITUACAO"] == "OK - Cancelada").sum()
 total_erros_resolver = len(df_pendencias)
 
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("CT-es analisados", total_analisados)
-k2.metric("✅ Conciliados (incl. 5932/6932)", total_conciliados)
-k3.metric("🚨 Erros a resolver", total_erros_resolver)
-k4.metric("🔴 Ausentes no CTT790", total_ausentes)
-k5.metric("🔵 Cancelados", total_cancelados)
+k2.metric("Conciliados (incl. 5932/6932)", total_conciliados)
+k3.metric("Erros a resolver", total_erros_resolver)
+k4.metric("Ausentes no CTT", total_ausentes)
+k5.metric("Cancelados", total_cancelados)
 
 if total_compensados > 0:
-    st.info(f"ℹ️ **{total_compensados} CT-e(s)** com CFOP **5932/6932** tiveram o ICMS compensado automaticamente pela outra planilha.")
+    st.info(f"**{total_compensados} CT-e(s)** com CFOP **5932/6932** tiveram o ICMS compensado automaticamente pela outra planilha.")
 
 st.divider()
 
-aba_geral, aba_analise = st.tabs(["📋 Conciliação & Filtros", "📈 Análise de Dados (Erros a Resolver)"])
+aba_geral, aba_analise = st.tabs(["Conciliação & Filtros", "Análise de Dados (Erros a Resolver)"])
 
 with aba_analise:
     st.subheader("Diagnóstico dos Erros que Precisam ser Resolvidos")
     if total_erros_resolver == 0:
-        st.success("🎉 Nenhum erro pendente! Todos os CT-es estão conciliados.")
+        st.success("Nenhum erro pendente! Todos os CT-es estão conciliados.")
     else:
         taxa_erro = (total_erros_resolver / total_analisados) * 100
         impacto_frete = df_pendencias["DIF_FRETE"].abs().sum()
@@ -313,10 +312,10 @@ with aba_analise:
         st.dataframe(df_pendencias, use_container_width=True, hide_index=True)
 
 with aba_geral:
-    st.subheader("🔍 Consultar Resultados")
+    st.subheader("Consultar Resultados")
     fc1, fc2, fc3, fc4 = st.columns(4)
     filtro_filial = fc1.multiselect("Filial", sorted(resultado["FILIAL"].unique()))
-    filtro_cfop = fc2.multiselect("CFOP (FROTA)", sorted(resultado["CFOP_FROTA"].unique()))
+    filtro_cfop = fc2.multiselect("CFOP (Fro)", sorted(resultado["CFOP_FRO"].unique()))
     filtro_situacao = fc3.multiselect("Situação", sorted(resultado["SITUACAO"].unique()))
     filtro_numero = fc4.text_input("Buscar Número do CT-e")
 
@@ -324,7 +323,7 @@ with aba_geral:
     if filtro_filial:
         df_filtrado = df_filtrado[df_filtrado["FILIAL"].isin(filtro_filial)]
     if filtro_cfop:
-        df_filtrado = df_filtrado[df_filtrado["CFOP_FROTA"].isin(filtro_cfop)]
+        df_filtrado = df_filtrado[df_filtrado["CFOP_FRO"].isin(filtro_cfop)]
     if filtro_situacao:
         df_filtrado = df_filtrado[df_filtrado["SITUACAO"].isin(filtro_situacao)]
     if filtro_numero:
@@ -333,20 +332,20 @@ with aba_geral:
     st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
 
 st.divider()
-st.subheader("📥 Exportar Resultados")
+st.subheader("Exportar Resultados")
 df_resumo = pd.DataFrame([
     {"Indicador": "CT-es analisados", "Quantidade": total_analisados},
     {"Indicador": "Conciliados (incl. CFOP 5932/6932)", "Quantidade": total_conciliados},
     {"Indicador": "Erros a resolver (Total Pendências)", "Quantidade": total_erros_resolver},
-    {"Indicador": "Ausentes no CTT790", "Quantidade": total_ausentes},
+    {"Indicador": "Ausentes no CTT", "Quantidade": total_ausentes},
     {"Indicador": "Cancelados (OK - Cancelada)", "Quantidade": total_cancelados},
     {"Indicador": "Compensados CFOP 5932/6932", "Quantidade": total_compensados},
 ])
 
 b1, b2, b3 = st.columns(3)
 with b1:
-    st.download_button("📄 Baixar Conciliação Completa", converter_para_excel(resultado, df_pendencias, df_resumo, "completo"), "Conciliacao_Completa.xlsx", use_container_width=True)
+    st.download_button("Baixar Conciliação Completa", converter_para_excel(resultado, df_pendencias, df_resumo, "completo"), "Conciliacao_Completa.xlsx", use_container_width=True)
 with b2:
-    st.download_button("⚠️ Baixar Somente Pendências", converter_para_excel(resultado, df_pendencias, df_resumo, "pendencias"), "Conciliacao_Pendencias.xlsx", use_container_width=True)
+    st.download_button("Baixar Somente Pendências", converter_para_excel(resultado, df_pendencias, df_resumo, "pendencias"), "Conciliacao_Pendencias.xlsx", use_container_width=True)
 with b3:
-    st.download_button("📊 Baixar Resumo Gerencial", converter_para_excel(resultado, df_pendencias, df_resumo, "resumo"), "Resumo_Gerencial.xlsx", use_container_width=True)
+    st.download_button("Baixar Resumo Gerencial", converter_para_excel(resultado, df_pendencias, df_resumo, "resumo"), "Resumo_Gerencial.xlsx", use_container_width=True)
