@@ -2,7 +2,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="CONCILIA FISCAL", page_icon="📊", layout="wide")
+st.title("CONCILIA FISCAL")
 
 # Visual mais limpo nos cards de indicadores
 st.markdown("""
